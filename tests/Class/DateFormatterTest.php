@@ -124,4 +124,54 @@ class DateFormatterTest extends TestCase
             date_default_timezone_set($timezone);
         }
     }
+
+    public function testAWeekIsCountedInTheZoneItIsPrintedIn(): void
+    {
+        // A timestamp, or a moment written in UTC, is read as a UTC date: the
+        // week and its bounds are still those of the zone the days are
+        // printed in.
+        $formatter = $this->createFormatter('fr');
+        $timezone = date_default_timezone_get();
+
+        try {
+            date_default_timezone_set('Europe/Paris');
+
+            // A Wednesday noon: Monday 13 to Sunday 19, in Paris as anywhere.
+            $this->assertSame(
+                'Semaine 29 · 13–19 juil.',
+                $formatter->format(gmmktime(12, 0, 0, 7, 15, 2026), DateHelper::DISPLAY_WEEK_RANGE)
+            );
+
+            // Sunday evening in UTC, already Monday in Paris: the week after.
+            $this->assertSame('Semaine 30', $formatter->format('2026-07-19T23:30:00Z', DateHelper::DISPLAY_WEEK));
+            $this->assertSame(
+                'Semaine 30 · 20–26 juil.',
+                $formatter->format('2026-07-19T23:30:00Z', DateHelper::DISPLAY_WEEK_RANGE)
+            );
+        } finally {
+            date_default_timezone_set($timezone);
+        }
+    }
+
+    public function testADayRangeIsReadInTheZoneItIsPrintedIn(): void
+    {
+        $formatter = $this->createFormatter('fr');
+        $timezone = date_default_timezone_get();
+
+        try {
+            date_default_timezone_set('Europe/Paris');
+
+            // The last evening of May in UTC is the first of June in Paris:
+            // the range crosses a month, and says so.
+            $this->assertSame(
+                '25 mai – 1 juin',
+                $formatter->formatDayRange(
+                    new DateTimeImmutable('2026-05-25 00:00:00', new \DateTimeZone('UTC')),
+                    new DateTimeImmutable('2026-05-31 23:59:59', new \DateTimeZone('UTC'))
+                )
+            );
+        } finally {
+            date_default_timezone_set($timezone);
+        }
+    }
 }

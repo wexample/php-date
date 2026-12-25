@@ -5,6 +5,7 @@ namespace Wexample\PhpDate\Class;
 use Closure;
 use DateTimeImmutable;
 use DateTimeInterface;
+use DateTimeZone;
 use IntlDateFormatter;
 use IntlDatePatternGenerator;
 use Wexample\PhpDate\Helper\DateHelper;
@@ -127,6 +128,7 @@ class DateFormatter
         bool $withRange = false,
         ?string $locale = null,
     ): string {
+        $date = $this->inDisplayZone($date);
         $parameters = ['%week%' => DateHelper::getWeekNumber($date)];
 
         if (! $withRange) {
@@ -155,6 +157,8 @@ class DateFormatter
         ?string $locale = null,
     ): string {
         $locale ??= ($this->resolveLocale)();
+        $start = $this->inDisplayZone($start);
+        $end = $this->inDisplayZone($end);
         $sameYear = $start->format('Y') === $end->format('Y');
         $pattern = $this->getPatternGenerator($locale)->getBestPattern($sameYear ? self::RANGE_SKELETON : self::RANGE_SKELETON_YEAR);
 
@@ -172,6 +176,17 @@ class DateFormatter
         return $this->formatPattern($start, $pattern, $locale)
             .self::RANGE_SEPARATOR_DATES
             .$this->formatPattern($end, $pattern, $locale);
+    }
+
+    /**
+     * The same moment, in the zone the formatters print in. A timestamp or a
+     * `…Z` string is read as a UTC date: its week, its day and its month are
+     * to be those of the zone it is shown in, not of the one it came in.
+     */
+    private function inDisplayZone(DateTimeInterface $date): DateTimeImmutable
+    {
+        return DateTimeImmutable::createFromInterface($date)
+            ->setTimezone(new DateTimeZone(date_default_timezone_get()));
     }
 
     private function formatPattern(

@@ -315,7 +315,9 @@ class DateHelper
                 $dateTime->format(
                     self::DATE_PATTERN_PART_MONTH_FULL
                 ),
-                $dayOfMonth,
+                // A day the month does not have is its last one: setDate()
+                // would roll it into the next month.
+                min($dayOfMonth, (int) $dateTime->format('t')),
             );
     }
 
@@ -345,8 +347,9 @@ class DateHelper
 
     public static function getCurrentYearDate(): DateTimeInterface
     {
+        // `!` starts the day at midnight instead of at the hour it is now.
         return DateTime::createFromFormat(
-            self::DATE_PATTERN_DAY_DEFAULT,
+            '!'.self::DATE_PATTERN_DAY_DEFAULT,
             self::getCurrentYearInt().'-01-01'
         );
     }

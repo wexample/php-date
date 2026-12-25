@@ -93,4 +93,34 @@ class DateHelperTest extends TestCase
         $this->assertNull(DateHelper::buildFromQueryStringDate(''));
         $this->assertNull(DateHelper::buildFromQueryStringDate(null));
     }
+
+    public function testTheCurrentYearStartsAtMidnight(): void
+    {
+        // As a lower bound, the first of January at the hour it is now would
+        // leave out what was dated earlier that day.
+        $this->assertSame(
+            date('Y').'-01-01 00:00:00.000000',
+            DateHelper::getCurrentYearDate()->format('Y-m-d H:i:s.u')
+        );
+    }
+
+    public static function dayOfMonthProvider(): array
+    {
+        return [
+            'a day the month has' => ['2026-04-10', 25, '2026-04-25'],
+            'the 31st of a month of 31' => ['2026-01-10', 31, '2026-01-31'],
+            'the 31st of a month of 30' => ['2026-04-10', 31, '2026-04-30'],
+            'the 30th of february' => ['2026-02-10', 30, '2026-02-28'],
+            'the 30th of a leap february' => ['2024-02-10', 30, '2024-02-29'],
+        ];
+    }
+
+    #[DataProvider('dayOfMonthProvider')]
+    public function testADayOfTheMonthStaysInTheMonth(string $day, int $dayOfMonth, string $expected): void
+    {
+        $this->assertSame(
+            $expected.' 15:30:00',
+            DateHelper::dayOfMonth(new DateTimeImmutable($day.' 15:30'), $dayOfMonth)->format('Y-m-d H:i:s')
+        );
+    }
 }
