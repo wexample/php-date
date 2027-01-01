@@ -1,6 +1,6 @@
 # php-date
 
-Version: 4.0.1
+Version: 4.1.0
 
 Date arithmetic, patterns and localized display, framework-agnostic
 
